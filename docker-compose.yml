@@ -1,0 +1,93 @@
+services:
+  postgres-db:
+    image: postgres:15
+    container_name: payernet-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: payernet
+    ports:
+      - "5432:5432"
+    volumes:
+      - payernet_pgdata:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    container_name: payernet-backend
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    depends_on:
+      - postgres-db
+      - eligibility-mcp
+      - provider-mcp
+      - priorauth-mcp
+      - claims-mcp
+      - fraud-mcp
+      - human-review-mcp
+
+  streamlit:
+    build: ./streamlit_app
+    container_name: payernet-streamlit
+    ports:
+      - "8501:8501"
+    environment:
+      BACKEND_URL: http://backend:8080
+    depends_on:
+      - backend
+
+  eligibility-mcp:
+    build: ./mcp_servers/eligibility_mcp
+    container_name: eligibility-mcp
+    ports:
+      - "8001:8000"
+    env_file:
+      - .env
+    depends_on:
+      - postgres-db
+
+  provider-mcp:
+    build: ./mcp_servers/provider_mcp
+    container_name: provider-mcp
+    ports:
+      - "8002:8000"
+    env_file:
+      - .env
+    depends_on:
+      - postgres-db
+
+  priorauth-mcp:
+    build: ./mcp_servers/priorauth_mcp
+    container_name: priorauth-mcp
+    ports:
+      - "8003:8000"
+    env_file:
+      - .env
+
+  claims-mcp:
+    build: ./mcp_servers/claims_mcp
+    container_name: claims-mcp
+    ports:
+      - "8004:8000"
+    env_file:
+      - .env
+
+  fraud-mcp:
+    build: ./mcp_servers/fraud_mcp
+    container_name: fraud-mcp
+    ports:
+      - "8005:8000"
+    env_file:
+      - .env
+
+  human-review-mcp:
+    build: ./mcp_servers/human_review_mcp
+    container_name: human-review-mcp
+    ports:
+      - "8006:8000"
+    env_file:
+      - .env
+
+volumes:
+  payernet_pgdata:
